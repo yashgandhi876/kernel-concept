@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel Migration Helper: move a Playwright, Puppeteer, Browserbase or Steel script to Kernel</title>
+<meta name="description" content="Paste a Playwright, Puppeteer, Browserbase, Steel or Browser Use script and get the same script running on a Kernel cloud browser. Only the launch, connect and cleanup lines change. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kernel Migration Helper">
+<meta property="og:description" content="Paste a browser automation script, get it running on a Kernel cloud browser with a side by side diff. Unofficial, free, nothing leaves your browser.">
+<meta property="og:url" content="https://yashgandhi876.github.io/kernel-concept/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kernel Migration Helper">
+<meta name="twitter:description" content="Paste a Playwright, Puppeteer, Browserbase, Steel or Browser Use script, get it running on Kernel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d10;--panel:#12161b;--panel2:#171c22;--line:#232a33;--text:#e8ecf1;--muted:#9aa5b1;--dim:#6b7684;
+  --accent:#7cf29c;--accent-ink:#06210f;--warn:#ffb86b;--info:#8ab4ff;
+  --add-bg:rgba(124,242,156,.10);--add-ink:#b9f7cb;--del-bg:rgba(255,107,107,.10);--del-ink:#ffb3b3;
+  --r:12px;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,kbd,pre,textarea{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.banner{background:#1a1f26;border-bottom:1px solid var(--line);color:var(--muted);font-size:12.5px;text-align:center;padding:7px 14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.hero{padding:44px 0 22px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font:500 12px var(--mono);color:var(--accent);background:rgba(124,242,156,.08);border:1px solid rgba(124,242,156,.25);padding:4px 10px;border-radius:99px}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.1;letter-spacing:-.02em;margin:16px 0 12px;font-weight:700}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--muted);max-width:760px;font-size:16.5px;margin:0}
+h2{font-size:20px;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px;align-items:center}
+.samples .lbl{color:var(--dim);font-size:13px;margin-right:4px}
+.chip{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font:500 13px Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.chip:hover{border-color:#3a4450}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:rgba(124,242,156,.08);color:#d9fbe3}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.card-h strong{color:var(--text);font-weight:600}
+.card-b{padding:14px}
+textarea#src{display:block;width:100%;min-height:420px;resize:vertical;background:transparent;color:var(--text);border:0;padding:14px;font-size:13px;line-height:1.6;tab-size:4;white-space:pre;overflow:auto}
+textarea#src:focus{outline:none}
+.card:focus-within{border-color:#34404d}
+.badge{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--mono);padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--accent);border-color:rgba(124,242,156,.35)}
+.badge.err{color:var(--del-ink);border-color:rgba(255,107,107,.4)}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label.t{display:block;font-weight:600;font-size:13.5px;margin-bottom:5px}
+.field .hint{display:block;color:var(--dim);font-size:12.5px;margin-top:4px}
+.toggle{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:99px;background:#2a323c;position:relative;flex:none;margin:1px 0 0;cursor:pointer;transition:background .15s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#cfd6de;transition:transform .15s}
+.toggle input:checked{background:var(--accent)}
+.toggle input:checked::after{transform:translateX(14px);background:var(--accent-ink)}
+.toggle span b{display:block;font-weight:600;font-size:13.5px}
+.toggle span small{display:block;color:var(--dim);font-size:12.5px}
+input[type=number],input[type=text],select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:14px Inter,sans-serif}
+input.bad{border-color:#ff6b6b}
+.err-msg{color:var(--del-ink);font-size:12.5px;margin-top:4px;min-height:0}
+.steps{display:grid;gap:10px}
+.cmd{display:flex;align-items:center;gap:8px;background:#0e1216;border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}
+.cmd code{flex:1;font-size:12.5px;overflow-x:auto;white-space:nowrap;color:#d6dde5}
+.cmd .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-family:Inter,sans-serif;flex:none}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:600 12.5px Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:#3a4450}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:var(--muted);border:0;padding:5px 10px;font:500 12.5px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--text)}
+section.out{margin-top:16px}
+.out-h{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.out-h .l{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.stat{font:500 12px var(--mono);color:var(--muted)}
+.stat .a{color:var(--add-ink)} .stat .d{color:var(--del-ink)}
+.diff{font:12.5px/1.6 var(--mono);overflow:auto;max-height:640px}
+.drow{display:grid;grid-template-columns:44px minmax(0,1fr) 44px minmax(0,1fr)}
+.diff.unified .drow{grid-template-columns:40px 40px minmax(0,1fr)}
+.drow>div{padding:0 10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:20px}
+.ln{color:var(--dim);text-align:right;user-select:none;padding-right:8px!important;border-right:1px solid var(--line)}
+.c.del{background:var(--del-bg);color:var(--del-ink)} .c.add{background:var(--add-bg);color:var(--add-ink)}
+.ln.del{background:rgba(255,107,107,.06)} .ln.add{background:rgba(124,242,156,.06)}
+.c.empty{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.015) 6px 12px)}
+.fold{grid-column:1/-1;text-align:center;background:#0f1317;color:var(--info);cursor:pointer;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:500 12px Inter,sans-serif;padding:4px;width:100%}
+.fold:hover{background:#121821}
+pre.full{margin:0;padding:14px;font-size:12.5px;line-height:1.6;overflow:auto;max-height:640px;color:#dfe5eb}
+.notes{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.notes li{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:13.5px;color:#cfd6de;animation:fade .25s ease both}
+.notes li .i{font:700 12px var(--mono);margin-top:2px}
+.notes li.change .i{color:var(--accent)} .notes li.warn .i{color:var(--warn)} .notes li.info .i{color:var(--info)}
+.notes code,.sub code,.hint code,.lede code,footer code{background:#1b2129;border:1px solid #252d37;padding:0 5px;border-radius:5px;font-size:.9em;color:#e3e9ef}
+.empty-state{padding:26px 16px;color:var(--muted);font-size:14px;text-align:center}
+.errbox{margin:14px;padding:12px 14px;border:1px solid rgba(255,107,107,.35);background:rgba(255,107,107,.06);border-radius:10px;color:#ffd1d1;font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.est-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .v{font:600 22px Inter,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpi .k{color:var(--dim);font-size:12px}
+.kpi.hl{border-color:rgba(124,242,156,.4)} .kpi.hl .v{color:var(--accent)}
+.bars{margin-top:14px;display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:86px 1fr 92px;gap:10px;align-items:center;font-size:12.5px;color:var(--muted)}
+.bar .track{height:10px;background:#0e1216;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar .fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease}
+.bar .fill.hf{background:var(--info)}
+.bar .amt{text-align:right;font:500 12.5px var(--mono);color:var(--text)}
+.small{font-size:12.5px;color:var(--dim)}
+footer{margin:34px 0 40px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+footer ol{padding-left:18px;margin:8px 0 0}
+footer li{margin:3px 0;word-break:break-word}
+footer a{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13px;padding:8px 14px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media (max-width:980px){.grid,.two{grid-template-columns:1fr}textarea#src{min-height:320px}}
+@media (max-width:560px){.wrap{padding:0 12px}header.hero{padding:28px 0 12px}.est-in{grid-template-columns:1fr}.kpis{grid-template-columns:1fr}.kpi .v{font-size:20px}.bar{grid-template-columns:70px 1fr 80px}.out-h{padding:10px}.drow>div{padding:0 6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="banner" role="note">Unofficial tool by Yash Gandhi. Not affiliated with or endorsed by Kernel.</div>
+
+<div class="wrap">
+<header class="hero">
+  <span class="eyebrow">kernel.browsers.create() &middot; migration helper</span>
+  <h1>Move an existing browser script to <em>Kernel</em> in one paste.</h1>
+  <p class="lede">Paste a Playwright (TypeScript or Python), Puppeteer, Browserbase, Steel or Browser Use script. The helper finds how the browser is launched or connected, swaps only those lines for a Kernel browser over CDP, adds cleanup, and leaves the rest of your script alone. Everything runs in this page; your code is never sent anywhere.</p>
+</header>
+
+<div class="samples" role="group" aria-label="Load a sample script">
+  <span class="lbl">Try a sample:</span>
+  <button class="chip" type="button" data-sample="pwts" aria-pressed="false">Playwright &middot; TS</button>
+  <button class="chip" type="button" data-sample="pwpy" aria-pressed="false">Playwright &middot; Python async</button>
+  <button class="chip" type="button" data-sample="pptr" aria-pressed="false">Puppeteer &middot; CommonJS</button>
+  <button class="chip" type="button" data-sample="bb" aria-pressed="false">Browserbase &middot; TS</button>
+  <button class="chip" type="button" data-sample="steel" aria-pressed="false">Steel &middot; Python</button>
+  <button class="chip" type="button" data-sample="bu" aria-pressed="false">Browser Use agent</button>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-h"><label for="src"><strong>Your script</strong></label><span id="detected" class="badge" aria-live="polite">waiting for code</span></div>
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="srcHelp"></textarea>
+    <div class="card-h" style="border-top:1px solid var(--line);border-bottom:0"><span id="srcHelp">Paste or edit; the result updates as you type.</span><button class="btn sm" type="button" id="clearBtn">Clear</button></div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><strong>Kernel browser options</strong><span class="small">sent to <code style="font-size:11.5px">browsers.create()</code></span></div>
+    <div class="card-b">
+      <div class="field">
+        <label class="toggle"><input type="checkbox" id="optHeadless"><span><b>Headless</b><small>Lighter and cheaper. Headful (the default) gives you a live view URL and replays.</small></span></label>
+      </div>
+      <div class="field">
+        <label class="toggle"><input type="checkbox" id="optStealth"><span><b>Stealth</b><small>Adds Kernel's default proxy and CAPTCHA solver. Pre-selected when your old setup used proxies or stealth.</small></span></label>
+      </div>
+      <div class="field">
+        <label class="t" for="optTimeout">timeout_seconds</label>
+        <input type="number" id="optTimeout" min="10" max="259200" step="1" placeholder="60 (Kernel default)" inputmode="numeric" aria-describedby="toHint toErr">
+        <span class="hint" id="toHint">10 to 259200 (72 hours). Leave empty to use Kernel's default of 60.</span>
+        <div class="err-msg" id="toErr" role="alert"></div>
+      </div>
+      <div class="field">
+        <label class="t" for="optProfile">Profile name <span class="small">(optional)</span></label>
+        <input type="text" id="optProfile" placeholder="e.g. shop-login" autocomplete="off" spellcheck="false" aria-describedby="pfHint pfErr">
+        <span class="hint" id="pfHint">Loads an existing Kernel profile (cookies, local storage) and saves changes back. Create the profile in Kernel first.</span>
+        <div class="err-msg" id="pfErr" role="alert"></div>
+      </div>
+      <div class="field" style="margin-top:18px">
+        <span class="t" style="display:block;font-weight:600;font-size:13.5px;margin-bottom:8px">Then run</span>
+        <div class="steps" id="nextSteps"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="out card" aria-labelledby="outTitle">
+  <div class="out-h">
+    <div class="l"><h2 id="outTitle" style="font-size:16px;margin:0">Result</h2><span class="stat" id="diffStat"></span></div>
+    <div class="l">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="split" aria-pressed="true">Side by side</button>
+        <button type="button" data-view="unified" aria-pressed="false">Unified</button>
+        <button type="button" data-view="full" aria-pressed="false">Kernel script</button>
+      </div>
+      <button class="btn primary" type="button" id="copyBtn">Copy Kernel script</button>
+    </div>
+  </div>
+  <div id="diffOut" class="diff" tabindex="0" aria-label="Diff between your script and the Kernel version"></div>
+</section>
+
+<div class="two">
+  <section class="card" aria-labelledby="chTitle">
+    <div class="card-h"><h2 id="chTitle" style="font-size:15px;margin:0">What changed and why</h2><span class="small" id="chCount"></span></div>
+    <div class="card-b"><ul class="notes" id="notes"></ul></div>
+  </section>
+
+  <section class="card" aria-labelledby="estTitle">
+    <div class="card-h"><h2 id="estTitle" style="font-size:15px;margin:0">What would this cost on Kernel?</h2><span class="small">published rates</span></div>
+    <div class="card-b">
+      <div class="est-in">
+        <div class="field"><label class="t" for="eRuns">Runs per day</label><input type="number" id="eRuns" min="0" step="1" value="500" inputmode="numeric"></div>
+        <div class="field"><label class="t" for="eMin">Active minutes per run</label><input type="number" id="eMin" min="0" step="0.5" value="3" inputmode="decimal"></div>
+        <div class="field"><label class="t" for="eMode">Browser type</label><select id="eMode"><option value="headless">Headless</option><option value="headful">Headful</option></select></div>
+        <div class="field"><label class="t" for="ePlan">Plan</label><select id="ePlan"><option value="free">Free ($0, $5 credits)</option><option value="hobbyist">Hobbyist ($30, $10 credits)</option><option value="startup" selected>Start-Up ($200, $50 credits)</option></select></div>
+      </div>
+      <div class="err-msg" id="eErr" role="alert"></div>
+      <div class="kpis" aria-live="polite">
+        <div class="kpi"><div class="v" id="kHours">0</div><div class="k">browser hours / month</div></div>
+        <div class="kpi"><div class="v" id="kRun">$0</div><div class="k">usage per run</div></div>
+        <div class="kpi hl"><div class="v" id="kTotal">$0</div><div class="k">estimated monthly bill</div></div>
+      </div>
+      <div class="bars" aria-hidden="true">
+        <div class="bar"><span>Headless</span><div class="track"><div class="fill" id="bHl"></div></div><span class="amt" id="aHl"></span></div>
+        <div class="bar"><span>Headful</span><div class="track"><div class="fill hf" id="bHf"></div></div><span class="amt" id="aHf"></span></div>
+      </div>
+      <p class="small" id="eNote" style="margin:12px 0 0"></p>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <p style="margin:0">Built by Yash Gandhi as an unofficial helper for teams moving to Kernel. The rewriter is a pattern matcher, not a full parser: it handles the common launch and connect shapes shown in the samples and tells you when it skips something. Review the diff before you run it. The cost estimate assumes 30 days a month and bills active time only; it is an illustration, not a quote.</p>
+  <p style="margin:12px 0 0"><strong style="color:var(--muted)">Sources</strong> (all read 11 Dec 2026)</p>
+  <ol>
+    <li>Kernel docs, Create a browser (install, <code>browsers.create()</code>, <code>deleteByID</code> / <code>delete_by_id</code>): <a href="https://kernel.sh/docs/browsers/create-a-browser">kernel.sh/docs/browsers/create-a-browser</a></li>
+    <li>Kernel API reference, Create a browser session (<code>headless</code>, <code>stealth</code>, <code>timeout_seconds</code> 10 to 259200 default 60, <code>profile</code>, response <code>cdp_ws_url</code>, <code>browser_live_view_url</code>): <a href="https://kernel.sh/docs/api-reference/browsers/create-a-browser-session">kernel.sh/docs/api-reference/browsers/create-a-browser-session</a></li>
+    <li>Kernel docs, Control (Playwright <code>connectOverCDP</code>, <code>contexts()[0]</code>): <a href="https://kernel.sh/docs/introduction/control">kernel.sh/docs/introduction/control</a></li>
+    <li>Kernel docs, Stealth mode: <a href="https://kernel.sh/docs/browsers/bot-detection/stealth">kernel.sh/docs/browsers/bot-detection/stealth</a></li>
+    <li>Kernel docs, Browser Use integration (<code>Browser(cdp_url=...)</code>): <a href="https://kernel.sh/docs/integrations/browser-use">kernel.sh/docs/integrations/browser-use</a></li>
+    <li>Kernel pricing (headless $0.0000166667/s, headful $0.0001333336/s, plan fees and credits): <a href="https://www.kernel.sh/docs/info/pricing">kernel.sh/docs/info/pricing</a></li>
+    <li>Kernel SDKs (<code>@onkernel/sdk</code>, <code>kernel</code> on PyPI, <code>KERNEL_API_KEY</code>, <code>AsyncKernel</code>): <a href="https://github.com/onkernel/kernel-node-sdk">github.com/onkernel/kernel-node-sdk</a>, <a href="https://github.com/onkernel/kernel-python-sdk">github.com/onkernel/kernel-python-sdk</a></li>
+    <li>Browserbase Playwright quickstart (<code>sessions.create</code>, <code>connectUrl</code>): <a href="https://docs.browserbase.com/welcome/quickstarts/playwright.md">docs.browserbase.com/welcome/quickstarts/playwright</a></li>
+    <li>Steel Playwright guide (<code>websocketUrl</code>, <code>sessions.release</code>): <a href="https://steel.dev/docs/integrations/playwright">steel.dev/docs/integrations/playwright</a></li>
+  </ol>
+</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== CORE START (pure functions, no DOM) ===== */
+var KERNEL_RATES = { headless: 0.0000166667, headful: 0.0001333336 };
+var KERNEL_PLANS = {
+  free: { name: 'Free', fee: 0, credits: 5 },
+  hobbyist: { name: 'Hobbyist', fee: 30, credits: 10 },
+  startup: { name: 'Start-Up', fee: 200, credits: 50 }
+};
+
+function lineStartOf(s, i) { return s.lastIndexOf('\n', i - 1) + 1; }
+function lineEndOf(s, i) { var e = s.indexOf('\n', i); return e < 0 ? s.length : e; }
+function lineNoAt(s, i) { var n = 1; for (var k = 0; k < i && k < s.length; k++) if (s.charCodeAt(k) === 10) n++; return n; }
+function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function leadWs(line) { return (line.match(/^[ \t]*/) || [''])[0]; }
+
+/* Blank out strings and comments (keeps quotes and newlines) so regexes only see code. */
+function maskCode(src, lang) {
+  var out = src.split(''), n = src.length, i = 0;
+  function blank(a, b) { for (var k = a; k < b && k < n; k++) if (out[k] !== '\n') out[k] = ' '; }
+  while (i < n) {
+    var c = src[i], d = src[i + 1], e;
+    if (lang !== 'py' && c === '/' && d === '/') { e = lineEndOf(src, i); blank(i, e); i = e; continue; }
+    if (lang !== 'py' && c === '/' && d === '*') { e = src.indexOf('*/', i + 2); e = e < 0 ? n : e + 2; blank(i, e); i = e; continue; }
+    if (lang === 'py' && c === '#') { e = lineEndOf(src, i); blank(i, e); i = e; continue; }
+    if (c === '"' || c === "'" || (c === '`' && lang !== 'py')) {
+      if (lang === 'py' && src.substr(i, 3) === c + c + c) { e = src.indexOf(c + c + c, i + 3); e = e < 0 ? n : e + 3; blank(i + 3, e - 3); i = e; continue; }
+      e = i + 1;
+      while (e < n && src[e] !== c) { if (src[e] === '\\') e++; else if (src[e] === '\n' && c !== '`') break; e++; }
+      e = Math.min(e + 1, n); blank(i + 1, e - 1); i = e; continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
+
+function matchBracket(mask, open) {
+  var depth = 0;
+  for (var i = open; i < mask.length; i++) {
+    var c = mask[i];
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') { depth--; if (depth === 0) return i; }
+  }
+  return -1;
+}
+
+function splitTopLevel(text, lang) {
+  var m = maskCode(text, lang), parts = [], depth = 0, last = 0;
+  for (var i = 0; i < m.length; i++) {
+    var c = m[i];
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    else if (c === ',' && depth === 0) { parts.push(text.slice(last, i)); last = i + 1; }
+  }
+  parts.push(text.slice(last));
+  return parts.map(function (p) { return p.trim(); }).filter(function (p) { return p.length; });
+}
+
+/* Parse a JS object literal into [{key, value}] (null if it is not a literal). */
+function parseObjectLiteral(text) {
+  var t = text.trim();
+  if (t[0] !== '{' || t[t.length - 1] !== '}') return null;
+  return splitTopLevel(t.slice(1, -1), 'ts').map(function (p) {
+    var m = p.match(/^([A-Za-z_$][\w$]*|'[^']*'|"[^"]*")\s*:\s*([\s\S]*)$/);
+    if (m) return { key: m[1].replace(/['"]/g, ''), value: m[2].trim(), raw: p };
+    if (/^[A-Za-z_$][\w$]*$/.test(p)) return { key: p, value: p, raw: p };
+    return { key: null, value: p, raw: p };
+  });
+}
+function parsePyArgs(text) {
+  return splitTopLevel(text, 'py').map(function (p) {
+    var m = p.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*([\s\S]*)$/);
+    return m ? { key: m[1], value: m[2].trim(), raw: p } : { key: null, value: p, raw: p };
+  });
+}
+
+function detectLang(code) {
+  var py = 0, ts = 0;
+  if (/^\s*(from\s+[\w.]+\s+import\s|import\s+[\w.]+(\s+as\s+\w+)?\s*$)/m.test(code)) py += 3;
+  if (/^\s*(async\s+)?def\s+\w+\s*\(/m.test(code)) py += 3;
+  if (/\b(True|False|None)\b/.test(code)) py += 1;
+  if (/^\s*(async\s+)?with\s+.*:\s*$/m.test(code)) py += 2;
+  if (/\b(const|let|var)\s+[\w${[]/.test(code)) ts += 3;
+  if (/=>/.test(code)) ts += 1;
+  if (/\brequire\(\s*['"]/.test(code)) ts += 3;
+  if (/^\s*import\s[^\n]*\bfrom\s+['"]/m.test(code) || /^\s*import\s*\{/m.test(code)) ts += 3;
+  if (/;\s*$/m.test(code)) ts += 1;
+  return py > ts ? 'py' : 'ts';
+}
+
+function detectSource(code) {
+  if (/@onkernel\/sdk|^\s*from\s+kernel\s+import|kernel\.browsers\.create\(/m.test(code)) return 'kernel';
+  if (/@browserbasehq\/stagehand|^\s*from\s+stagehand\s+import|new\s+Stagehand\s*\(/m.test(code)) return 'stagehand';
+  if (/@browserbasehq\/sdk|^\s*from\s+browserbase\s+import|\b(Async)?Browserbase\s*\(/m.test(code)) return 'browserbase';
+  if (/steel-sdk|^\s*from\s+steel\s+import|\b(Async)?Steel\s*\(/m.test(code)) return 'steel';
+  if (/^\s*(from\s+browser_use\s+import|import\s+browser_use)/m.test(code)) return 'browser-use';
+  if (/puppeteer/.test(code) && /\.(launch|connect)\s*\(/.test(code)) return 'puppeteer';
+  if (/\b(chromium|firefox|webkit)\s*\.\s*(launch|launchPersistentContext|launch_persistent_context|connectOverCDP|connect_over_cdp|connect)\s*\(/.test(code)) return 'playwright';
+  return 'unknown';
+}
+
+var SOURCE_LABEL = { playwright: 'Playwright', puppeteer: 'Puppeteer', browserbase: 'Browserbase', steel: 'Steel', 'browser-use': 'Browser Use', kernel: 'Kernel', stagehand: 'Stagehand', unknown: 'Unknown' };
+
+var PROVIDERS = {
+  browserbase: { label: 'Browserbase', ctor: 'Browserbase', tsPkg: '@browserbasehq/sdk', pyMod: 'browserbase', npm: '@browserbasehq/sdk', pip: 'browserbase',
+    urlProps: ['connectUrl', 'connect_url'], liveProps: [], envs: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'], domain: /browserbase\.(com|io)/ },
+  steel: { label: 'Steel', ctor: 'Steel', tsPkg: 'steel-sdk', pyMod: 'steel', npm: 'steel-sdk', pip: 'steel-sdk',
+    urlProps: ['websocketUrl', 'websocket_url'], liveProps: ['sessionViewerUrl', 'session_viewer_url', 'debugUrl', 'debug_url'], envs: ['STEEL_API_KEY'], domain: /steel\.dev/ }
+};
+
+/* Defaults the UI pre-selects, read from the script itself. */
+function analyzeDefaults(src, lang, source) {
+  var d = { headless: false, stealth: false };
+  var mask = maskCode(src, lang), m, open, close, args;
+  if (source === 'playwright' || source === 'puppeteer') {
+    var re = lang === 'py' ? /\.(launch_persistent_context|launch)\s*\(/ : /\.(launchPersistentContext|launch)\s*\(/;
+    m = re.exec(mask);
+    if (m) {
+      open = m.index + m[0].length - 1; close = matchBracket(mask, open);
+      args = close > 0 ? src.slice(open + 1, close) : '';
+      if (lang === 'py') d.headless = !/\bheadless\s*=\s*False\b/.test(args);
+      else d.headless = !/\bheadless\s*:\s*false\b/.test(args);
+    }
+  } else if (source === 'browser-use') {
+    d.headless = /\bheadless\s*=\s*True\b/.test(src);
+  } else if (source === 'browserbase' || source === 'steel') {
+    d.stealth = /\bproxies\s*[:=]\s*(true|True|\[)|advancedStealth|advanced_stealth|solveCaptcha|solve_captcha|useProxy|use_proxy/.test(src);
+  }
+  return d;
+}
+
+function kernelCreateArgs(lang, o, indent) {
+  var e = [];
+  if (lang === 'py') {
+    if (o.headless) e.push('headless=True');
+    if (o.stealth) e.push('stealth=True');
+    if (o.timeout) e.push('timeout_seconds=' + o.timeout);
+    if (o.profile) e.push('profile={"name": "' + o.profile + '", "save_changes": True}');
+    if (!e.length) return '';
+    var one = e.join(', ');
+    if (one.length <= 64) return one;
+    return '\n' + e.map(function (x) { return indent + '    ' + x + ','; }).join('\n') + '\n' + indent;
+  }
+  if (o.headless) e.push('headless: true');
+  if (o.stealth) e.push('stealth: true');
+  if (o.timeout) e.push('timeout_seconds: ' + o.timeout);
+  if (o.profile) e.push("profile: { name: '" + o.profile + "', save_changes: true }");
+  if (!e.length) return '';
+  var line = '{ ' + e.join(', ') + ' }';
+  if (line.length <= 64) return line;
+  return '{\n' + e.map(function (x) { return indent + '  ' + x + ','; }).join('\n') + '\n' + indent + '}';
+}
+
+function Edits() { this.list = []; this.seq = 0; }
+Edits.prototype.add = function (start, end, text) {
+  for (var i = 0; i < this.list.length; i++) {
+    var e = this.list[i];
+    if (start === end) { if (e.start < start && start < e.end) return false; }
+    else if (e.start === e.end) { if (start < e.start && e.start < end) return false; }
+    else if (start < e.end && e.start < end) return false;
+  }
+  this.list.push({ start: start, end: end, text: text, seq: this.seq++ });
+  return true;
+};
+Edits.prototype.covers = function (i) { return this.list.some(function (e) { return e.end > e.start && i >= e.start && i < e.end; }); };
+Edits.prototype.apply = function (src) {
+  var l = this.list.slice().sort(function (a, b) {
+    if (b.start !== a.start) return b.start - a.start;
+    var ai = a.start === a.end, bi = b.start === b.end;
+    if (ai !== bi) return ai ? 1 : -1;
+    return b.seq - a.seq;
+  });
+  var s = src;
+  l.forEach(function (e) { s = s.slice(0, e.start) + e.text + s.slice(e.end); });
+  return s;
+};
+
+/* Where to put the Kernel import and client: after the leading import / dotenv block. */
+function leadingBlock(src, mask, lang) {
+  var lines = mask.split('\n'), off = 0, lastImportEnd = -1, blockEnd = -1, usesRequire = false, usesImport = false;
+  for (var i = 0; i < lines.length; i++) {
+    var L = lines[i], t = L.trim(), start = off;
+    off += L.length + 1;
+    if (!t || /^['"`]+\s*['"`]*$/.test(t)) continue;
+    if (lang === 'py') {
+      if (/^(import\s|from\s+[\w.]+\s+import\b)/.test(L)) {
+        var j = i;
+        if (/\(\s*$/.test(L)) { while (j < lines.length - 1 && lines[j].indexOf(')') < 0) { j++; off += lines[j].length + 1; } }
+        i = j; lastImportEnd = off - 1; blockEnd = off - 1; continue;
+      }
+      if (/^(load_dotenv|dotenv\.load_dotenv)\s*\(/.test(L)) { blockEnd = off - 1; continue; }
+      break;
+    } else {
+      if (/^\s*['"]use strict['"];?\s*$/.test(src.slice(start, off - 1))) { blockEnd = off - 1; continue; }
+      if (/^import\b/.test(L)) {
+        usesImport = true;
+        var k = i, txt = src.slice(start, off - 1);
+        while (!/(\bfrom\s*['"][^'"]*['"]|^import\s*['"][^'"]*['"])/.test(txt) && k < lines.length - 1) { k++; txt += '\n' + src.slice(off, off + lines[k].length); off += lines[k].length + 1; }
+        i = k; lastImportEnd = off - 1; blockEnd = off - 1; continue;
+      }
+      if (/^(const|let|var)\s[^=]*=\s*require\s*\(/.test(L) || /^require\s*\(/.test(L)) {
+        usesRequire = true; if (!/dotenv/.test(src.slice(start, off - 1))) lastImportEnd = off - 1; else if (lastImportEnd < 0) lastImportEnd = off - 1;
+        blockEnd = off - 1; continue;
+      }
+      if (/^dotenv\.config\s*\(/.test(L)) { blockEnd = off - 1; continue; }
+      break;
+    }
+  }
+  return { lastImportEnd: lastImportEnd, blockEnd: blockEnd, cjs: usesRequire && !usesImport };
+}
+
+function addKernelImport(src, mask, lang, ed, async, res) {
+  var b = leadingBlock(src, mask, lang);
+  var imp, client;
+  if (lang === 'py') {
+    imp = 'from kernel import ' + (async ? 'AsyncKernel' : 'Kernel');
+    client = 'kernel = ' + (async ? 'AsyncKernel' : 'Kernel') + '()  # reads KERNEL_API_KEY';
+  } else {
+    imp = b.cjs ? "const { Kernel } = require('@onkernel/sdk');" : "import Kernel from '@onkernel/sdk';";
+    client = 'const kernel = new Kernel(); // reads KERNEL_API_KEY';
+  }
+  if (b.lastImportEnd < 0) {
+    ed.add(0, 0, imp + '\n' + client + '\n\n');
+  } else {
+    ed.add(b.lastImportEnd, b.lastImportEnd, '\n' + imp);
+    var nextLine = src.slice(b.blockEnd + 1, lineEndOf(src, b.blockEnd + 1));
+    ed.add(b.blockEnd, b.blockEnd, '\n\n' + client + (nextLine.trim() ? '\n' : ''));
+  }
+  res.changes.push({ kind: 'change', text: lang === 'py' ? 'Added `' + imp + '` and one `kernel` client at module level. It reads `KERNEL_API_KEY` from the environment.' : 'Added the `@onkernel/sdk` import and one `kernel` client at module level. It reads `KERNEL_API_KEY` from the environment.' });
+}
+
+/* Insert cleanup after every <var>.close() (or swap close for disconnect for Puppeteer). */
+function addCleanup(src, mask, lang, ed, closeVar, deleteStmt, opts, res) {
+  var re = new RegExp('(^|[^\\w$.])(' + reEsc(closeVar) + ')(\\??)\\.(' + (opts.swapDisconnect ? 'close|disconnect' : 'close') + ')\\s*\\(\\s*\\)', 'gm'), m, found = 0;
+  while ((m = re.exec(mask))) {
+    var nameStart = m.index + m[1].length;
+    var closeWordStart = nameStart + m[2].length + m[3].length + 1;
+    var end = m.index + m[0].length;
+    if (mask[end] === ';') end++;
+    var ls = lineStartOf(src, nameStart), le = lineEndOf(src, nameStart);
+    var before = src.slice(ls, nameStart);
+    if (/=>/.test(before)) { res.warnings.push({ kind: 'warn', text: 'Line ' + lineNoAt(src, nameStart) + ': `' + closeVar + '.close()` sits inside a callback, so cleanup was not added there. Call `' + deleteStmt.replace(/;$/, '') + '` after it.' }); continue; }
+    if (ed.covers(nameStart)) continue;
+    found++;
+    if (opts.swapDisconnect && m[4] === 'close') { ed.add(closeWordStart, closeWordStart + 5, 'disconnect'); res._swapped = true; }
+    var stmt = (m[3] && lang === 'ts') ? 'if (' + opts.guardVar + ') ' + deleteStmt : deleteStmt;
+    if (opts.guard && lang === 'ts' && !m[3]) stmt = 'if (' + opts.guardVar + ') ' + deleteStmt;
+    var rest = src.slice(end, le);
+    if (!rest.trim()) {
+      var ind = leadWs(src.slice(ls, le));
+      if (/[{:]\s*$/.test(before.trim() ? before.trimEnd() : '')) ind += lang === 'py' ? '    ' : '  ';
+      ed.add(le, le, '\n' + ind + stmt);
+    } else {
+      ed.add(end, end, (lang === 'py' ? '; ' : ' ') + stmt);
+    }
+  }
+  return found;
+}
+
+function pickName(mask, base, alt) { return new RegExp('\\b' + reEsc(base) + '\\b').test(mask) ? alt : base; }
+
+/* ---------- Playwright / Puppeteer (local launch or raw CDP) ---------- */
+function convertGeneric(src, mask, lang, o, ed, res) {
+  var re = lang === 'py'
+    ? /((?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*)\.(launch_persistent_context|launch|connect_over_cdp|connect)\s*\(/g
+    : /((?:[A-Za-z_$][\w$]*\.)*[A-Za-z_$][\w$]*)\.(launchPersistentContext|launch|connectOverCDP|connect)\s*\(/g;
+  var m, count = 0, anyAsync = false, items = [];
+  while ((m = re.exec(mask))) {
+    var obj = m[1], method = m[2], last = obj.split('.').pop();
+    var isPW = /^(chromium|firefox|webkit)$/.test(last), isPP = lang === 'ts' && /^puppeteer/i.test(last);
+    if (!isPW && !isPP) continue;
+    var open = m.index + m[0].length - 1, close = matchBracket(mask, open);
+    var line = lineNoAt(src, m.index);
+    if (close < 0) { res.warnings.push({ kind: 'warn', text: 'Line ' + line + ': could not find the end of `' + obj + '.' + method + '(...)`.' }); continue; }
+    var ls = lineStartOf(src, m.index), prefix = src.slice(ls, m.index);
+    var pm = lang === 'py'
+      ? prefix.match(/^(\s*)()([A-Za-z_]\w*)\s*=\s*(await\s+)?$/)
+      : prefix.match(/^(\s*)(?:(const|let|var)\s+)?([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+)?\s*=\s*(await\s+)?$/);
+    if (!pm) { res.warnings.push({ kind: 'warn', text: 'Line ' + line + ': found `' + obj + '.' + method + '()` but not in the form `browser = await ...`, so it was left as is. Create a Kernel browser and connect to its `cdp_ws_url` there by hand.' }); continue; }
+    var end = close + 1; if (lang === 'ts' && mask[end] === ';') end++;
+    items.push({ obj: obj, last: last, method: method, isPP: isPP, ls: ls, end: end, open: open, close: close, line: line,
+      indent: pm[1], decl: pm[2] || '', varName: pm[3], awaitKw: pm[4] || '' });
+    if (pm[4]) anyAsync = true;
+  }
+  if (!items.length) return false;
+
+  var pyAsync = lang === 'py' && anyAsync;
+  if (lang === 'py' && items.some(function (it) { return !it.awaitKw; }) && anyAsync) res.warnings.push({ kind: 'warn', text: 'This file mixes sync and async Playwright. The helper used `AsyncKernel`; use the sync `Kernel` client for the sync parts.' });
+  addKernelImport(src, mask, lang, ed, pyAsync, res);
+
+  items.forEach(function (it, idx) {
+    count++;
+    var kb = lang === 'py' ? (idx ? 'kernel_browser' + (idx + 1) : 'kernel_browser') : (idx ? 'kernelBrowser' + (idx + 1) : 'kernelBrowser');
+    var argsText = src.slice(it.open + 1, it.close);
+    var kept = [], dropped = [], ind = it.indent;
+    var aw = lang === 'py' ? (it.awaitKw ? 'await ' : '') : 'await ';
+    var pwObj = it.obj;
+    if (!it.isPP && it.last !== 'chromium') {
+      pwObj = it.obj.replace(/(firefox|webkit)$/, 'chromium');
+      var addedChromium = false;
+      if (lang === 'ts' && pwObj === 'chromium') {
+        var im = /import\s*\{([^}]*)\}\s*from\s*['"](playwright|playwright-core|@playwright\/test)['"]/.exec(src);
+        if (im && !/\bchromium\b/.test(im[1])) { var inner = im[1].replace(/\s+$/, ''), bpos = im.index + im[0].indexOf('{') + 1 + inner.length; ed.add(bpos, bpos, (inner.slice(-1) === ',' ? ' ' : ', ') + 'chromium'); addedChromium = true; }
+      }
+      res.warnings.push({ kind: 'warn', text: 'Line ' + it.line + ': Kernel runs Chromium, so `' + it.obj + '` became `' + pwObj + '`.' + (addedChromium ? ' `chromium` was added to your Playwright import.' : (lang === 'ts' && pwObj === 'chromium' ? ' Make sure `chromium` is imported from Playwright.' : '')) });
+    }
+    var connectOpts = '', lines = [], isLaunch = /^launch/.test(it.method), isPersistent = /persistent/i.test(it.method);
+    if (isLaunch) {
+      var optText = isPersistent ? (splitTopLevel(argsText, lang)[1] || '') : (splitTopLevel(argsText, lang)[0] || '');
+      if (lang === 'py') {
+        var pargs = parsePyArgs(argsText).filter(function (a) { return a.key; });
+        pargs.forEach(function (a) { if (a.key === 'slow_mo' || a.key === 'timeout') kept.push(a.key + '=' + a.value); else if (a.key !== 'headless') dropped.push(a.key); });
+        if (kept.length) connectOpts = ', ' + kept.join(', ');
+      } else if (optText) {
+        var entries = parseObjectLiteral(optText);
+        if (!entries) res.warnings.push({ kind: 'warn', text: 'Line ' + it.line + ': launch options are passed as a variable (`' + optText.trim().slice(0, 40) + '`). Local launch flags do not apply on Kernel; set browser options in `kernel.browsers.create()` instead.' });
+        else {
+          var keep = it.isPP ? ['slowMo', 'defaultViewport', 'protocolTimeout'] : ['slowMo', 'timeout'];
+          entries.forEach(function (e) { if (e.key && keep.indexOf(e.key) >= 0) kept.push(e.raw); else if (e.key !== 'headless') dropped.push(e.key || e.raw); });
+        }
+      }
+      if (dropped.length) {
+        var tip = dropped.indexOf('proxy') >= 0 ? ' For proxies, use Kernel stealth or Kernel proxies.' : '';
+        tip += (dropped.indexOf('userDataDir') >= 0 || dropped.indexOf('user_data_dir') >= 0 || isPersistent) ? ' For a persistent login, use a Kernel profile (option on the right).' : '';
+        res.changes.push({ kind: 'info', text: 'Line ' + it.line + ': dropped local launch options `' + dropped.join('`, `') + '`. They configure a Chrome on your machine; the Kernel browser is configured by `browsers.create()`.' + tip });
+      }
+    }
+    var createLine = lang === 'py'
+      ? kb + ' = ' + aw + 'kernel.browsers.create(' + kernelCreateArgs('py', o, ind) + ')'
+      : 'await kernel.browsers.create(' + kernelCreateArgs('ts', o, ind) + ')';
+    var hoisted = false;
+    if (lang === 'py') lines.push(ind + createLine);
+    else if (it.decl) lines.push(ind + 'const ' + kb + ' = ' + createLine + ';');
+    else {
+      var dre = new RegExp('(^|\\n)([ \\t]*)(let|var)\\s+[^;\\n]*\\b' + reEsc(it.varName) + '\\b[^\\n]*', 'g'), dm, lastDm = null;
+      while ((dm = dre.exec(mask.slice(0, it.ls)))) lastDm = dm;
+      if (lastDm) {
+        var dEnd = lastDm.index + lastDm[0].length;
+        ed.add(dEnd, dEnd, '\n' + lastDm[2] + 'let ' + kb + ';');
+        lines.push(ind + kb + ' = ' + createLine + ';');
+        hoisted = true;
+      } else {
+        lines.push(ind + 'var ' + kb + ' = ' + createLine + ';');
+        hoisted = true;
+      }
+    }
+    if (!o.headless) lines.push(ind + (lang === 'py' ? 'print("Kernel live view:", ' + kb + '.browser_live_view_url)' : "console.log('Kernel live view:', " + kb + '.browser_live_view_url);'));
+    var cdp = kb + '.cdp_ws_url', assign = lang === 'py' ? '' : (it.decl ? it.decl + ' ' : '');
+    var semi = lang === 'py' ? '' : ';';
+    var closeVar = it.varName;
+    if (isPersistent) {
+      var bv = lang === 'py' ? pickName(mask, 'browser', 'kernel_cdp_browser') : pickName(mask, 'browser', 'cdpBrowser');
+      lines.push(ind + (lang === 'py' ? '' : 'const ') + bv + ' = ' + (lang === 'py' ? aw : 'await ') + pwObj + (lang === 'py' ? '.connect_over_cdp(' : '.connectOverCDP(') + cdp + (lang === 'py' ? connectOpts : (kept.length ? ', { ' + kept.join(', ') + ' }' : '')) + ')' + semi);
+      lines.push(ind + assign + it.varName + ' = ' + bv + (lang === 'py' ? '.contexts[0]' : '.contexts()[0]') + semi);
+      res.changes.push({ kind: 'change', text: 'Line ' + it.line + ': replaced the persistent context with a Kernel browser and its default context `' + bv + (lang === 'py' ? '.contexts[0]' : '.contexts()[0]') + '`.' });
+    } else if (it.isPP) {
+      var ppOpts = ['browserWSEndpoint: ' + cdp];
+      if (it.method === 'connect') {
+        var ce = parseObjectLiteral(splitTopLevel(argsText, 'ts')[0] || '{}') || [];
+        ce.forEach(function (e) { if (e.key !== 'browserWSEndpoint' && e.key !== 'browserURL') ppOpts.push(e.raw); });
+      } else ppOpts = ppOpts.concat(kept);
+      lines.push(ind + assign + it.varName + ' = ' + it.awaitKw + it.obj + '.connect({ ' + ppOpts.join(', ') + ' })' + semi);
+      res.changes.push({ kind: 'change', text: 'Line ' + it.line + ': `' + it.obj + '.' + it.method + '()` now creates a Kernel browser and connects with `' + it.obj + '.connect({ browserWSEndpoint })`' + (kept.length ? ', keeping `' + kept.map(function (k) { return k.split(':')[0].trim(); }).join('`, `') + '`' : '') + '.' });
+    } else {
+      var cArgs = cdp;
+      if (it.method === 'connectOverCDP' || it.method === 'connect_over_cdp' || it.method === 'connect') {
+        var rest = splitTopLevel(argsText, lang).slice(1);
+        if (lang === 'py') rest = rest.filter(function (a) { return !/^(endpoint_url|ws_endpoint)\s*=/.test(a); });
+        if (rest.length) cArgs += ', ' + rest.join(', ');
+      } else if (kept.length) cArgs += lang === 'py' ? connectOpts : ', { ' + kept.join(', ') + ' }';
+      lines.push(ind + assign + it.varName + ' = ' + it.awaitKw + pwObj + (lang === 'py' ? '.connect_over_cdp(' : '.connectOverCDP(') + cArgs + ')' + semi);
+      res.changes.push({ kind: 'change', text: 'Line ' + it.line + ': `' + it.obj + '.' + it.method + '()` now creates a Kernel browser and attaches with `' + (lang === 'py' ? 'connect_over_cdp' : 'connectOverCDP') + '(' + cdp + ')`' + (kept.length && isLaunch ? ', keeping `' + kept.map(function (k) { return k.split(/[:=]/)[0].trim(); }).join('`, `') + '`' : '') + '.' });
+    }
+    ed.add(it.ls, it.end, lines.join('\n'));
+
+    var del = lang === 'py' ? aw + 'kernel.browsers.delete_by_id(' + kb + '.session_id)' : 'await kernel.browsers.deleteByID(' + kb + '.session_id);';
+    var n = addCleanup(src, mask, lang, ed, closeVar, del, { swapDisconnect: it.isPP, guard: hoisted, guardVar: kb }, res);
+    if (n) res.changes.push({ kind: 'change', text: 'Added `' + del.replace(/;$/, '') + '` after `' + closeVar + (it.isPP ? '.disconnect()' : '.close()') + '` so the Kernel browser is released as soon as the script ends.' + (it.isPP && res._swapped ? ' Puppeteer `close()` became `disconnect()`: Kernel owns the browser, so the script just lets go of it.' : '') });
+    else res.warnings.push({ kind: 'warn', text: 'No `' + closeVar + '.close()` found. Add `' + del.replace(/;$/, '') + '` when the script finishes. Until then the browser stays up for `timeout_seconds` (60 by default) after the last CDP connection closes.' });
+
+    var ctxRe = lang === 'py' ? new RegExp('\\b' + reEsc(it.varName) + '\\.new_(context|page)\\s*\\(') : new RegExp('\\b' + reEsc(it.varName) + '\\.new(Context|Page)\\s*\\(');
+    if (!isPersistent && it.isPP && /\.newPage\s*\(/.test(mask)) {
+      res.changes.push({ kind: 'info', text: '`' + it.varName + '.newPage()` still works over CDP.' + (o.profile ? ' With a profile, reuse the existing tab, `(await ' + it.varName + '.pages())[0]`, so the saved cookies apply.' : ' Kernel\'s own tab is `(await ' + it.varName + '.pages())[0]` if you prefer to reuse it.') });
+    } else if (!isPersistent && !it.isPP && ctxRe.test(mask)) {
+      res.changes.push({ kind: 'info', text: '`' + it.varName + (lang === 'py' ? '.new_context()' : '.newContext()') + '` / `' + (lang === 'py' ? 'new_page()' : 'newPage()') + '` still work over CDP and open a fresh context.' + (o.profile ? ' With a profile, use `' + it.varName + (lang === 'py' ? '.contexts[0]' : '.contexts()[0]') + '` instead so the saved cookies apply.' : ' Kernel\'s own default tab lives in `' + it.varName + (lang === 'py' ? '.contexts[0].pages[0]' : '.contexts()[0].pages()[0]') + '` if you prefer to reuse it.') });
+    }
+  });
+  if (items.length && !items.some(function (it) { return it.awaitKw; }) && lang === 'ts') res.warnings.push({ kind: 'warn', text: 'The launch call was not awaited. `kernel.browsers.create()` needs `await`, so make sure that code runs in an async function.' });
+  return count > 0;
+}
+
+/* ---------- Browserbase / Steel ---------- */
+function convertProvider(src, mask, lang, o, ed, res, key) {
+  var P = PROVIDERS[key], m, isAsync = false;
+  // client construction
+  var ctorRe = lang === 'py' ? new RegExp('(^|[^\\w.])((Async)?' + P.ctor + ')\\s*\\(', 'm') : new RegExp('new\\s+((Async)?' + P.ctor + ')\\s*\\(');
+  m = ctorRe.exec(mask);
+  if (!m) { res.error = 'Found ' + P.label + ' code but no `' + (lang === 'py' ? '' : 'new ') + P.ctor + '(...)` client. Paste the part that creates the client and the session.'; return false; }
+  var ctorStart = lang === 'py' ? m.index + m[1].length : m.index;
+  var open = m.index + m[0].length - 1, close = matchBracket(mask, open);
+  if (close < 0) { res.error = 'Could not read the ' + P.label + ' client constructor.'; return false; }
+  var ls = lineStartOf(src, ctorStart);
+  var pm = src.slice(ls, ctorStart).match(lang === 'py' ? /^\s*([A-Za-z_]\w*)\s*=\s*$/ : /^\s*(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+)?\s*=\s*$/);
+  if (!pm) { res.error = 'The ' + P.label + ' client is not assigned to a variable, so its calls cannot be traced.'; return false; }
+  var client = pm[1];
+  var asyncCtor = lang === 'py' && /^Async/.test(lang === 'py' ? m[2] : m[1]);
+
+  // session creation
+  var sre = new RegExp('(^|[^\\w$.])' + reEsc(client) + '\\.sessions\\.create\\s*\\(');
+  m = sre.exec(mask);
+  if (!m) { res.error = 'Found the ' + P.label + ' client `' + client + '` but no `' + client + '.sessions.create(...)` call.'; return false; }
+  var cStart = m.index + m[1].length, cOpen = m.index + m[0].length - 1, cClose = matchBracket(mask, cOpen);
+  var cls = lineStartOf(src, cStart);
+  var spm = src.slice(cls, cStart).match(lang === 'py' ? /^(\s*)([A-Za-z_]\w*)\s*=\s*(await\s+)?$/ : /^(\s*)(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+)?\s*=\s*(await\s+)?$/);
+  if (!spm || cClose < 0) { res.error = 'Could not read the `' + client + '.sessions.create(...)` statement. Assign it to a variable, for example `const session = await ' + client + '.sessions.create()`.'; return false; }
+  var sess = spm[2], indent = spm[1];
+  isAsync = lang === 'py' && (!!spm[3] || asyncCtor);
+  var oldArgs = src.slice(cOpen + 1, cClose);
+
+  // imports
+  var replacedImport = false;
+  if (lang === 'py') {
+    var pyImp = new RegExp('^from\\s+' + reEsc(P.pyMod) + '\\s+import\\s+[^\\n]+$', 'm');
+    m = pyImp.exec(src);
+    if (m) { ed.add(m.index, m.index + m[0].length, 'from kernel import ' + (isAsync ? 'AsyncKernel' : 'Kernel')); replacedImport = true; }
+  } else {
+    var tsImp = new RegExp('^[ \\t]*import\\s+(?:[A-Za-z_$][\\w$]*|\\{[^}]*\\})\\s+from\\s+[\'"]' + reEsc(P.tsPkg) + '[\'"];?[ \\t]*$', 'm');
+    m = tsImp.exec(src);
+    if (m) { ed.add(m.index, m.index + m[0].length, "import Kernel from '@onkernel/sdk';"); replacedImport = true; }
+    else {
+      var rq = new RegExp('^[ \\t]*(const|let|var)\\s+[^=\\n]+=\\s*require\\(\\s*[\'"]' + reEsc(P.tsPkg) + '[\'"]\\s*\\)[^\\n]*$', 'm');
+      m = rq.exec(src);
+      if (m) { ed.add(m.index, m.index + m[0].length, "const { Kernel } = require('@onkernel/sdk');"); replacedImport = true; }
+    }
+  }
+  if (!replacedImport) {
+    var b = leadingBlock(src, mask, lang);
+    var imp = lang === 'py' ? 'from kernel import ' + (isAsync ? 'AsyncKernel' : 'Kernel') : "import Kernel from '@onkernel/sdk';";
+    if (b.lastImportEnd < 0) ed.add(0, 0, imp + '\n'); else ed.add(b.lastImportEnd, b.lastImportEnd, '\n' + imp);
+  }
+  // constructor
+  var newCtor = lang === 'py' ? (isAsync ? 'AsyncKernel()' : 'Kernel()') : 'new Kernel()';
+  ed.add(ctorStart, close + 1, newCtor);
+  res.changes.push({ kind: 'change', text: 'Swapped the ' + P.label + ' SDK for Kernel\'s (`' + (lang === 'py' ? 'kernel' : '@onkernel/sdk') + '`). `' + client + ' = ' + newCtor + '` keeps your variable name and reads `KERNEL_API_KEY` from the environment.' });
+
+  // create
+  ed.add(cStart, cClose + 1, client + '.browsers.create(' + kernelCreateArgs(lang, o, indent) + ')');
+  var notes = [];
+  var oldKeys = lang === 'py' ? parsePyArgs(oldArgs).map(function (a) { return a.key; }).filter(Boolean) : ((parseObjectLiteral(oldArgs.trim() || '{}') || []).map(function (e) { return e.key; }).filter(Boolean));
+  res.changes.push({ kind: 'change', text: 'Line ' + lineNoAt(src, cStart) + ': `' + client + '.sessions.create()` became `' + client + '.browsers.create()`.' + (oldKeys.length ? ' Old options `' + oldKeys.join('`, `') + '` were dropped' + (o.stealth ? '; stealth is on to cover proxies and CAPTCHA solving' : '') + '.' : '') });
+  if (oldKeys.some(function (k) { return /^(timeout|keepAlive|keep_alive)$/.test(k); })) res.changes.push({ kind: 'info', text: 'Session length works differently on Kernel: `timeout_seconds` is how long the browser stays alive with no CDP connection (default 60, up to 72 hours). Set it on the right if you relied on `timeout` or `keepAlive`.' });
+
+  // release
+  var rre = new RegExp('(^|[^\\w$.])' + reEsc(client) + '\\.sessions\\.(release|update)\\s*\\(', 'g'), released = 0;
+  var del = lang === 'py' ? (isAsync ? 'await ' : '') + client + '.browsers.delete_by_id(' + sess + '.session_id)' : 'await ' + client + '.browsers.deleteByID(' + sess + '.session_id);';
+  while ((m = rre.exec(mask))) {
+    var rStart = m.index + m[1].length, rOpen = m.index + m[0].length - 1, rClose = matchBracket(mask, rOpen);
+    if (rClose < 0) continue;
+    if (m[2] === 'update' && !/REQUEST_RELEASE/.test(src.slice(rOpen, rClose))) continue;
+    ed.add(rStart, rClose + 1, client + '.browsers.' + (lang === 'py' ? 'delete_by_id' : 'deleteByID') + '(' + sess + '.session_id)');
+    released++;
+    res.changes.push({ kind: 'change', text: 'Line ' + lineNoAt(src, rStart) + ': session release became `' + client + '.browsers.' + (lang === 'py' ? 'delete_by_id' : 'deleteByID') + '(' + sess + '.session_id)`.' });
+  }
+
+  // connect URLs
+  var conRe = lang === 'py' ? /\.(connect_over_cdp)\s*\(/g : /\.(connectOverCDP|connect)\s*\(/g, browserVar = null;
+  while ((m = conRe.exec(mask))) {
+    var kOpen = m.index + m[0].length - 1, kClose = matchBracket(mask, kOpen);
+    if (kClose < 0) continue;
+    var a0 = splitTopLevel(src.slice(kOpen + 1, kClose), lang)[0] || '';
+    var kls = lineStartOf(src, m.index), bpm = src.slice(kls, m.index).match(/([A-Za-z_$][\w$]*)\s*=\s*(await\s+)?[\w$.]*$/);
+    if (bpm) browserVar = bpm[1];
+    var urlRef = new RegExp('^' + reEsc(sess) + '\\.(' + P.urlProps.join('|') + ')$');
+    if (urlRef.test(a0)) continue; // handled by property rename
+    if (P.domain.test(a0) || /^[`f]?["'`]?wss?:/.test(a0)) {
+      var a0s = src.indexOf(a0, kOpen);
+      if (a0s > 0 && !/^\{/.test(a0)) {
+        ed.add(a0s, a0s + a0.length, sess + '.cdp_ws_url');
+        res.changes.push({ kind: 'change', text: 'Line ' + lineNoAt(src, a0s) + ': the hand-built ' + P.label + ' WebSocket URL became `' + sess + '.cdp_ws_url`.' });
+      }
+    }
+  }
+
+  // property renames on the session object (in code and in template / f-strings)
+  var props = [[P.urlProps, 'cdp_ws_url'], [P.liveProps, 'browser_live_view_url'], [['id'], 'session_id']], renamed = {};
+  props.forEach(function (pr) {
+    if (!pr[0].length) return;
+    var pre = new RegExp('\\b' + reEsc(sess) + '\\.(' + pr[0].join('|') + ')\\b', 'g');
+    while ((m = pre.exec(src))) {
+      var ps = m.index + sess.length + 1;
+      if (ed.covers(m.index)) continue;
+      if (ed.add(ps, ps + m[1].length, pr[1])) renamed[m[1] + ' -> ' + pr[1]] = true;
+    }
+  });
+  var rn = Object.keys(renamed);
+  if (rn.length) res.changes.push({ kind: 'change', text: 'Renamed session fields: ' + rn.map(function (r) { var p = r.split(' -> '); return '`' + sess + '.' + p[0] + '` to `' + sess + '.' + p[1] + '`'; }).join(', ') + '.' });
+
+  if (!released) {
+    if (browserVar) {
+      var n = addCleanup(src, mask, lang, ed, browserVar, del, { guardVar: sess }, res);
+      if (n) res.changes.push({ kind: 'change', text: 'Added `' + del.replace(/;$/, '') + '` after `' + browserVar + '.close()`. ' + P.label + ' ended the session when you disconnected; on Kernel, deleting it right away stops the meter.' });
+      else res.warnings.push({ kind: 'warn', text: 'Add `' + del.replace(/;$/, '') + '` when the script finishes. Otherwise the browser stays up for `timeout_seconds` (60 by default) after the CDP connection closes.' });
+    } else res.warnings.push({ kind: 'warn', text: 'Add `' + del.replace(/;$/, '') + '` when the script finishes.' });
+  }
+  if (!o.headless && (/Url|_url/.test(P.liveProps.join(' ')) ? !renamed[P.liveProps[0] + ' -> browser_live_view_url'] && !renamed[P.liveProps[1] + ' -> browser_live_view_url'] : true)) {
+    res.changes.push({ kind: 'info', text: 'Live view: `' + sess + '.browser_live_view_url` opens the running browser (headful browsers only).' });
+  }
+  // leftovers
+  var left = new RegExp('\\b' + reEsc(client) + '\\.sessions\\.(\\w+)', 'g');
+  while ((m = left.exec(mask))) {
+    if (ed.covers(m.index)) continue;
+    res.warnings.push({ kind: 'warn', text: 'Line ' + lineNoAt(src, m.index) + ': `' + client + '.sessions.' + m[1] + '()` has no one to one Kernel call. ' + (m[1] === 'debug' ? 'Kernel already returns `' + sess + '.browser_live_view_url` from create.' : 'Check the Kernel API reference for the equivalent.') });
+  }
+  var lines = src.split('\n');
+  lines.forEach(function (L, i) { if (P.domain.test(L) && !/^\s*(\/\/|#)/.test(L) && !/import|require|from\s/.test(L) && !/wss?:/.test(L)) res.warnings.push({ kind: 'warn', text: 'Line ' + (i + 1) + ' still points at a ' + P.label + ' URL (for example a dashboard link). Swap it for `' + sess + '.browser_live_view_url` or remove it.' }); });
+  var envLeft = P.envs.filter(function (e) { var i = src.indexOf(e); return i >= 0 && !ed.covers(i); });
+  if (envLeft.length) res.warnings.push({ kind: 'warn', text: 'Still referenced: `' + envLeft.join('`, `') + '`. Kernel only needs `KERNEL_API_KEY`.' });
+  res.uninstall = lang === 'py' ? 'pip uninstall ' + P.pip : 'npm uninstall ' + P.npm;
+  return true;
+}
+
+/* ---------- Browser Use (Python) ---------- */
+function enclosingStatementStart(mask, idx) {
+  var stack = [];
+  for (var i = 0; i < idx; i++) {
+    var c = mask[i];
+    if (c === '(' || c === '[' || c === '{') stack.push(i);
+    else if ((c === ')' || c === ']' || c === '}') && stack.length) stack.pop();
+  }
+  return lineStartOf(mask, stack.length ? stack[0] : idx);
+}
+function convertBrowserUse(src, mask, o, ed, res) {
+  var re = /(^|[^\w.])(Browser|BrowserSession)\s*\(/g, m, done = 0;
+  var isAsync = /\bawait\b|\basync\s+def\b/.test(mask);
+  while ((m = re.exec(mask))) {
+    var cStart = m.index + m[1].length, open = m.index + m[0].length - 1, close = matchBracket(mask, open);
+    if (close < 0) continue;
+    var args = parsePyArgs(src.slice(open + 1, close));
+    if (args.some(function (a) { return a.key === 'config'; })) res.warnings.push({ kind: 'warn', text: 'Line ' + lineNoAt(src, cStart) + ': this uses the older `config=BrowserConfig(...)` API. Pass `cdp_url=kernel_browser.cdp_ws_url` in that config instead.' });
+    var drop = ['use_cloud', 'cdp_url', 'executable_path', 'channel', 'cloud_profile_id', 'cloud_proxy_country_code'];
+    var dropped = args.filter(function (a) { return drop.indexOf(a.key) >= 0; }).map(function (a) { return a.key; });
+    var keep = args.filter(function (a) { return drop.indexOf(a.key) < 0; }).map(function (a) { return a.raw; });
+    if (args.some(function (a) { return a.key === 'user_data_dir'; })) res.warnings.push({ kind: 'warn', text: '`user_data_dir` points at a folder on your machine. On Kernel, use a profile (option on the right) to keep logins.' });
+    var stmtLs = enclosingStatementStart(mask, cStart), ind = leadWs(src.slice(stmtLs, lineEndOf(src, stmtLs)));
+    var all = ['cdp_url=kernel_browser.cdp_ws_url'].concat(keep);
+    var orig = src.slice(open, close + 1), callInd = leadWs(src.slice(lineStartOf(src, cStart), lineEndOf(src, cStart)));
+    var body = orig.indexOf('\n') >= 0 ? '(\n' + all.map(function (a) { return callInd + '    ' + a + ','; }).join('\n') + '\n' + callInd + ')' : '(' + all.join(', ') + ')';
+    ed.add(open, close + 1, body);
+    var aw = isAsync ? 'await ' : '';
+    var pre = ind + 'kernel_browser = ' + aw + 'kernel.browsers.create(' + kernelCreateArgs('py', o, ind) + ')\n';
+    if (!o.headless) pre += ind + 'print("Kernel live view:", kernel_browser.browser_live_view_url)\n';
+    ed.add(stmtLs, stmtLs, pre);
+    res.changes.push({ kind: 'change', text: 'Line ' + lineNoAt(src, cStart) + ': a Kernel browser is created first and `' + m[2] + '(...)` now gets `cdp_url=kernel_browser.cdp_ws_url`, the pattern in Kernel\'s Browser Use guide.' + (dropped.length ? ' Removed `' + dropped.join('`, `') + '`.' : '') });
+    // cleanup
+    var bvm = src.slice(lineStartOf(src, cStart), cStart).match(/([A-Za-z_]\w*)\s*=\s*$/);
+    var del = aw + 'kernel.browsers.delete_by_id(kernel_browser.session_id)';
+    var placed = false;
+    if (bvm) {
+      var kre = new RegExp('\\b' + reEsc(bvm[1]) + '\\.(kill|stop|close)\\s*\\(\\s*\\)', 'g'), km, lastK = null;
+      while ((km = kre.exec(mask))) lastK = km;
+      if (lastK) { var ke = lastK.index + lastK[0].length, kle = lineEndOf(src, ke); ed.add(kle, kle, '\n' + leadWs(src.slice(lineStartOf(src, ke), kle)) + del); placed = true; }
+    }
+    if (!placed) {
+      var am = /([A-Za-z_]\w*)\s*=\s*Agent\s*\(/.exec(mask);
+      if (am) {
+        var rre = new RegExp('\\b' + reEsc(am[1]) + '\\.(run|run_sync)\\s*\\(', 'g'), rm, lastR = null;
+        while ((rm = rre.exec(mask))) lastR = rm;
+        if (lastR) {
+          var rClose = matchBracket(mask, lastR.index + lastR[0].length - 1), rle = lineEndOf(src, rClose);
+          var rls = enclosingStatementStart(mask, lastR.index);
+          ed.add(rle, rle, '\n' + leadWs(src.slice(rls, lineEndOf(src, rls))) + del);
+          placed = true;
+        }
+      }
+    }
+    if (placed) res.changes.push({ kind: 'change', text: 'Added `' + del + '` after the agent finishes, as in Kernel\'s guide.' });
+    else res.warnings.push({ kind: 'warn', text: 'Add `' + del + '` when the agent is done.' });
+    done++;
+    break; // one browser per script
+  }
+  if (!done) return false;
+  addKernelImport(src, mask, 'py', ed, isAsync, res);
+  if (/BROWSER_USE_API_KEY/.test(src)) res.warnings.push({ kind: 'warn', text: '`BROWSER_USE_API_KEY` is for Browser Use Cloud browsers; it is not needed for the browser any more (keep your LLM key).' });
+  return true;
+}
+
+function validateOptions(o) {
+  var errs = {};
+  if (o.timeout !== null && o.timeout !== undefined && o.timeout !== '') {
+    var t = Number(o.timeout);
+    if (!Number.isInteger(t) || t < 10 || t > 259200) errs.timeout = 'Use a whole number from 10 to 259200.';
+  }
+  if (o.profile && !/^[A-Za-z0-9._-]{1,255}$/.test(o.profile)) errs.profile = 'Letters, numbers, dot, dash and underscore only.';
+  return errs;
+}
+
+function convertScript(code, opts) {
+  opts = opts || {};
+  var res = { ok: false, output: code, lang: null, source: null, label: '', changes: [], warnings: [], error: null, install: '', uninstall: '', env: 'export KERNEL_API_KEY="<your Kernel API key>"', detected: null };
+  if (!code || !code.trim()) { res.error = 'Paste a script to convert, or pick a sample above.'; return res; }
+  var lang = detectLang(code), source = detectSource(code);
+  res.lang = lang; res.source = source;
+  res.detected = analyzeDefaults(code, lang, source);
+  var o = {
+    headless: opts.headless == null ? res.detected.headless : !!opts.headless,
+    stealth: opts.stealth == null ? res.detected.stealth : !!opts.stealth,
+    timeout: opts.timeout ? Number(opts.timeout) : null,
+    profile: opts.profile || null
+  };
+  var errs = validateOptions(o);
+  if (errs.timeout) o.timeout = null;
+  if (errs.profile) o.profile = null;
+  res.install = lang === 'py' ? 'pip install kernel' : 'npm install @onkernel/sdk';
+  res.label = SOURCE_LABEL[source] + ' · ' + (lang === 'py' ? 'Python' : 'JS / TS');
+  if (source === 'kernel') { res.error = 'This script already uses the Kernel SDK. Nothing to migrate.'; return res; }
+  if (source === 'stagehand') { res.error = 'Stagehand scripts are not handled here. Kernel has a Stagehand integration guide in its docs that shows the cdpUrl setup.'; return res; }
+  var mask = maskCode(code, lang), ed = new Edits(), ok = false;
+  if (source === 'browserbase' || source === 'steel') ok = convertProvider(code, mask, lang, o, ed, res, source);
+  else if (source === 'browser-use') {
+    if (lang !== 'py') { res.error = 'Browser Use is a Python library; this looks like JavaScript.'; return res; }
+    ok = convertBrowserUse(code, mask, o, ed, res);
+    if (!ok) res.error = 'Found a Browser Use import but no `Browser(...)` or `BrowserSession(...)` call to point at Kernel.';
+  } else {
+    ok = convertGeneric(code, mask, lang, o, ed, res);
+    if (!ok && !res.error) res.error = res.warnings.length ? 'Found a browser call, but not in a shape the helper can rewrite safely (see notes below).' : 'No browser launch or connect call found. The helper looks for `chromium.launch()`, `puppeteer.launch()`, `connectOverCDP()`, Browserbase or Steel sessions, and Browser Use `Browser(...)`.';
+  }
+  if (!ok) return res;
+  res.output = ed.apply(code);
+  res.ok = true;
+  if (source === 'puppeteer') res.changes.push({ kind: 'info', text: 'Optional: switch `puppeteer` to `puppeteer-core`. The browser now runs on Kernel, so the bundled Chrome download is not needed.' });
+  if (source === 'playwright') res.changes.push({ kind: 'info', text: 'Optional: you can skip `playwright install` in CI. Connecting over CDP does not need a local browser binary.' });
+  if (o.stealth) res.changes.push({ kind: 'info', text: '`stealth` follows Kernel\'s stealth guide and SDK README. The API reference now lists it as deprecated in favour of `challenge_handling` plus `proxy`, so expect to move to those later.' });
+  if (o.profile) res.changes.push({ kind: 'info', text: 'Profile `' + o.profile + '` is loaded on create and changes are saved back (`save_changes`).' });
+  return res;
+}
+
+function estimateCost(runsPerDay, minutesPerRun, mode, planKey, days) {
+  days = days || 30;
+  var plan = KERNEL_PLANS[planKey], rate = KERNEL_RATES[mode];
+  var seconds = runsPerDay * minutesPerRun * 60 * days;
+  var usage = seconds * rate;
+  var billable = Math.max(0, usage - plan.credits);
+  return { seconds: seconds, hours: seconds / 3600, usage: usage, perRun: minutesPerRun * 60 * rate, total: plan.fee + billable, credits: plan.credits, fee: plan.fee,
+    avgConcurrent: runsPerDay * minutesPerRun / 1440 };
+}
+
+function diffLines(a, b) {
+  var n = a.length, m = b.length, w = m + 1, dp = new Uint32Array((n + 1) * (m + 1)), i, j;
+  for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) dp[i * w + j] = a[i] === b[j] ? dp[(i + 1) * w + j + 1] + 1 : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
+  var ops = []; i = 0; j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { ops.push({ t: 'eq', a: i, b: j }); i++; j++; }
+    else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) { ops.push({ t: 'del', a: i }); i++; }
+    else { ops.push({ t: 'add', b: j }); j++; }
+  }
+  while (i < n) ops.push({ t: 'del', a: i++ });
+  while (j < m) ops.push({ t: 'add', b: j++ });
+  return ops;
+}
+/* ===== CORE END ===== */
+
+/* ===== SAMPLES ===== */
+var SAMPLES = {
+pwts: [
+"import { chromium } from 'playwright';",
+"",
+"async function main() {",
+"  const browser = await chromium.launch({",
+"    headless: false,",
+"    slowMo: 50,",
+"    args: ['--disable-blink-features=AutomationControlled'],",
+"  });",
+"  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });",
+"  const page = await context.newPage();",
+"",
+"  await page.goto('https://news.ycombinator.com');",
+"  const titles = await page.locator('.titleline > a').allTextContents();",
+"  console.log(titles.slice(0, 10));",
+"",
+"  await browser.close();",
+"}",
+"",
+"main().catch((err) => {",
+"  console.error(err);",
+"  process.exit(1);",
+"});"].join('\n'),
+pwpy: [
+"import asyncio",
+"from playwright.async_api import async_playwright",
+"",
+"",
+"async def main():",
+"    async with async_playwright() as p:",
+"        browser = await p.chromium.launch(headless=True, slow_mo=100)",
+"        page = await browser.new_page()",
+"        await page.goto(\"https://quotes.toscrape.com/js/\")",
+"        quotes = await page.locator(\".quote .text\").all_inner_texts()",
+"        for q in quotes[:5]:",
+"            print(q)",
+"        await browser.close()",
+"",
+"",
+"asyncio.run(main())"].join('\n'),
+pptr: [
+"const puppeteer = require('puppeteer');",
+"",
+"(async () => {",
+"  let browser;",
+"  try {",
+"    browser = await puppeteer.launch({",
+"      headless: 'new',",
+"      defaultViewport: { width: 1366, height: 768 },",
+"      args: ['--no-sandbox'],",
+"    });",
+"    const page = await browser.newPage();",
+"    await page.goto('https://example.com', { waitUntil: 'networkidle2' });",
+"    await page.pdf({ path: 'example.pdf', format: 'A4' });",
+"    console.log('Saved example.pdf');",
+"  } finally {",
+"    await browser?.close();",
+"  }",
+"})();"].join('\n'),
+bb: [
+"import { chromium } from 'playwright-core';",
+"import Browserbase from '@browserbasehq/sdk';",
+"",
+"const bb = new Browserbase({ apiKey: process.env.BROWSERBASE_API_KEY! });",
+"",
+"async function run() {",
+"  const session = await bb.sessions.create({",
+"    projectId: process.env.BROWSERBASE_PROJECT_ID!,",
+"    proxies: true,",
+"  });",
+"  console.log(`Replay: https://browserbase.com/sessions/${session.id}`);",
+"",
+"  const browser = await chromium.connectOverCDP(session.connectUrl);",
+"  const context = browser.contexts()[0];",
+"  const page = context.pages()[0];",
+"",
+"  await page.goto('https://www.ycombinator.com/companies');",
+"  console.log(await page.title());",
+"",
+"  await page.close();",
+"  await browser.close();",
+"}",
+"",
+"run();"].join('\n'),
+steel: [
+"import os",
+"from steel import Steel",
+"from playwright.sync_api import sync_playwright",
+"",
+"client = Steel(steel_api_key=os.getenv(\"STEEL_API_KEY\"))",
+"",
+"",
+"def main():",
+"    session = client.sessions.create(use_proxy=True, solve_captcha=True)",
+"    print(f\"View live session at: {session.session_viewer_url}\")",
+"    try:",
+"        with sync_playwright() as p:",
+"            browser = p.chromium.connect_over_cdp(",
+"                f\"wss://connect.steel.dev?apiKey={os.getenv('STEEL_API_KEY')}&sessionId={session.id}\"",
+"            )",
+"            context = browser.contexts[0]",
+"            page = context.pages[0] if context.pages else context.new_page()",
+"            page.goto(\"https://news.ycombinator.com\")",
+"            print(page.title())",
+"            browser.close()",
+"    finally:",
+"        client.sessions.release(session.id)",
+"",
+"",
+"if __name__ == \"__main__\":",
+"    main()"].join('\n'),
+bu: [
+"import asyncio",
+"from dotenv import load_dotenv",
+"from browser_use import Agent, Browser, ChatOpenAI",
+"",
+"load_dotenv()",
+"",
+"",
+"async def main():",
+"    browser = Browser(",
+"        headless=False,",
+"        window_size={\"width\": 1280, \"height\": 800},",
+"    )",
+"    agent = Agent(",
+"        task=\"Find the top post on Hacker News and summarise it in one line\",",
+"        llm=ChatOpenAI(model=\"gpt-4.1-mini\"),",
+"        browser_session=browser,",
+"    )",
+"    history = await agent.run(max_steps=15)",
+"    print(history.final_result())",
+"",
+"",
+"asyncio.run(main())"].join('\n')
+};
+
+/* ===== UI ===== */
+(function () {
+  if (typeof document === 'undefined') return;
+  var $ = function (id) { return document.getElementById(id); };
+  var src = $('src'), hl = $('optHeadless'), st = $('optStealth'), to = $('optTimeout'), pf = $('optProfile');
+  var view = window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? 'unified' : 'split';
+  var lastSig = null, last = null, expanded = {}, timer = null;
+
+  function escHtml(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function rich(s) { return escHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 1600); }
+  function copy(text, msg) {
+    function done() { toast(msg || 'Copied'); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed: select and copy by hand'); } document.body.removeChild(ta); }
+  }
+
+  function setView(v) {
+    view = v;
+    document.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === v)); });
+    renderDiff();
+  }
+
+  function renderDiff() {
+    var out = $('diffOut');
+    if (!last) { out.innerHTML = ''; return; }
+    if (!last.ok) {
+      out.className = 'diff';
+      out.innerHTML = last.error ? '<div class="errbox" role="alert">' + rich(last.error) + '</div>' : '<div class="empty-state">Nothing to show yet.</div>';
+      $('diffStat').innerHTML = '';
+      return;
+    }
+    var a = src.value.split('\n'), b = last.output.split('\n'), ops = diffLines(a, b);
+    var adds = ops.filter(function (x) { return x.t === 'add'; }).length, dels = ops.filter(function (x) { return x.t === 'del'; }).length;
+    $('diffStat').innerHTML = '<span class="a">+' + adds + '</span> <span class="d">&minus;' + dels + '</span> lines &middot; ' + (b.length - adds) + ' unchanged';
+    if (view === 'full') { out.className = 'diff'; out.innerHTML = '<pre class="full">' + escHtml(last.output) + '</pre>'; return; }
+    out.className = 'diff' + (view === 'unified' ? ' unified' : '');
+    var rows = [], k = 0;
+    while (k < ops.length) {
+      if (ops[k].t === 'eq') { var s = k; while (k < ops.length && ops[k].t === 'eq') k++; rows.push({ eq: ops.slice(s, k) }); }
+      else { var d = [], ad = []; while (k < ops.length && ops[k].t !== 'eq') { (ops[k].t === 'del' ? d : ad).push(ops[k]); k++; } rows.push({ d: d, ad: ad }); }
+    }
+    var html = [];
+    function eqRow(op) {
+      var t = escHtml(a[op.a]);
+      if (view === 'unified') html.push('<div class="drow"><div class="ln">' + (op.a + 1) + '</div><div class="ln">' + (op.b + 1) + '</div><div class="c">  ' + t + '</div></div>');
+      else html.push('<div class="drow"><div class="ln">' + (op.a + 1) + '</div><div class="c">' + t + '</div><div class="ln">' + (op.b + 1) + '</div><div class="c">' + t + '</div></div>');
+    }
+    rows.forEach(function (r, ri) {
+      if (r.eq) {
+        var eqs = r.eq, CTX = 3;
+        if (eqs.length > CTX * 2 + 2 && !expanded[ri]) {
+          var head = ri === 0 ? [] : eqs.slice(0, CTX), tail = ri === rows.length - 1 ? [] : eqs.slice(-CTX);
+          head.forEach(eqRow);
+          var hidden = eqs.length - head.length - tail.length;
+          html.push('<button type="button" class="fold" data-fold="' + ri + '">Show ' + hidden + ' unchanged line' + (hidden === 1 ? '' : 's') + '</button>');
+          tail.forEach(eqRow);
+        } else eqs.forEach(eqRow);
+        return;
+      }
+      if (view === 'unified') {
+        r.d.forEach(function (op) { html.push('<div class="drow"><div class="ln del">' + (op.a + 1) + '</div><div class="ln del"></div><div class="c del">- ' + escHtml(a[op.a]) + '</div></div>'); });
+        r.ad.forEach(function (op) { html.push('<div class="drow"><div class="ln add"></div><div class="ln add">' + (op.b + 1) + '</div><div class="c add">+ ' + escHtml(b[op.b]) + '</div></div>'); });
+      } else {
+        var nrow = Math.max(r.d.length, r.ad.length);
+        for (var q = 0; q < nrow; q++) {
+          var L = r.d[q], R = r.ad[q];
+          html.push('<div class="drow">' +
+            (L ? '<div class="ln del">' + (L.a + 1) + '</div><div class="c del">' + escHtml(a[L.a]) + '</div>' : '<div class="ln"></div><div class="c empty"></div>') +
+            (R ? '<div class="ln add">' + (R.b + 1) + '</div><div class="c add">' + escHtml(b[R.b]) + '</div>' : '<div class="ln"></div><div class="c empty"></div>') + '</div>');
+        }
+      }
+    });
+    out.innerHTML = html.join('');
+  }
+
+  function renderNotes() {
+    var ul = $('notes'), items = [];
+    if (last && last.ok) items = last.changes.concat(last.warnings);
+    else if (last && last.warnings.length) items = last.warnings;
+    var icon = { change: '+', warn: '!', info: 'i' };
+    ul.innerHTML = items.length ? items.map(function (n) { return '<li class="' + n.kind + '"><span class="i" aria-hidden="true">' + icon[n.kind] + '</span><span><span class="sr">' + (n.kind === 'warn' ? 'Check: ' : n.kind === 'info' ? 'Note: ' : 'Change: ') + '</span>' + rich(n.text) + '</span></li>'; }).join('') : '<li class="info"><span class="i">i</span><span>Pick a sample or paste a script to see each change explained.</span></li>';
+    var w = last && last.ok ? last.warnings.length : 0;
+    $('chCount').textContent = last && last.ok ? last.changes.filter(function (c) { return c.kind === 'change'; }).length + ' edits' + (w ? ', ' + w + ' to check' : '') : '';
+  }
+
+  function renderSteps() {
+    var box = $('nextSteps');
+    if (!last || !last.lang) { box.innerHTML = '<span class="small">Install and environment commands appear here.</span>'; return; }
+    var cmds = [['install', last.install], ['env', last.env]];
+    if (last.ok && last.uninstall) cmds.push(['cleanup', last.uninstall]);
+    box.innerHTML = cmds.map(function (c, i) { return '<div class="cmd"><span class="k">' + c[0] + '</span><code>' + escHtml(c[1]) + '</code><button class="btn sm" type="button" data-copy="' + i + '" aria-label="Copy ' + c[0] + ' command">Copy</button></div>'; }).join('');
+    box._cmds = cmds;
+  }
+
+  function run() {
+    var code = src.value;
+    var probe = convertScript(code, {});
+    var sig = probe.lang + '|' + probe.source + '|' + (probe.detected && probe.detected.headless) + '|' + (probe.detected && probe.detected.stealth);
+    if (sig !== lastSig && probe.detected) { hl.checked = probe.detected.headless; st.checked = probe.detected.stealth; lastSig = sig; }
+    var opts = { headless: hl.checked, stealth: st.checked, timeout: to.value.trim() || null, profile: pf.value.trim() || null };
+    var errs = validateOptions(opts);
+    $('toErr').textContent = errs.timeout || ''; to.classList.toggle('bad', !!errs.timeout); to.setAttribute('aria-invalid', String(!!errs.timeout));
+    $('pfErr').textContent = errs.profile || ''; pf.classList.toggle('bad', !!errs.profile); pf.setAttribute('aria-invalid', String(!!errs.profile));
+    last = convertScript(code, opts);
+    expanded = {};
+    var badge = $('detected');
+    if (!code.trim()) { badge.className = 'badge'; badge.textContent = 'waiting for code'; }
+    else if (last.ok) { badge.className = 'badge ok'; badge.textContent = last.label; }
+    else { badge.className = 'badge err'; badge.textContent = last.source === 'unknown' ? 'not recognised' : last.label; }
+    $('copyBtn').disabled = !last.ok;
+    renderDiff(); renderNotes(); renderSteps();
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(run, 180); }
+
+  function loadSample(key) {
+    src.value = SAMPLES[key];
+    document.querySelectorAll('[data-sample]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.sample === key)); });
+    lastSig = null; to.value = ''; pf.value = '';
+    run();
+  }
+
+  document.querySelectorAll('[data-sample]').forEach(function (b) { b.addEventListener('click', function () { loadSample(b.dataset.sample); }); });
+  document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
+  src.addEventListener('input', function () { document.querySelectorAll('[data-sample]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); schedule(); });
+  [hl, st].forEach(function (el) { el.addEventListener('change', run); });
+  [to, pf].forEach(function (el) { el.addEventListener('input', schedule); });
+  $('clearBtn').addEventListener('click', function () { src.value = ''; lastSig = null; run(); src.focus(); });
+  $('copyBtn').addEventListener('click', function () { if (last && last.ok) copy(last.output, 'Kernel script copied'); });
+  $('diffOut').addEventListener('click', function (e) { var f = e.target.closest('[data-fold]'); if (f) { expanded[f.dataset.fold] = true; renderDiff(); } });
+  $('nextSteps').addEventListener('click', function (e) { var c = e.target.closest('[data-copy]'); if (c) copy(this._cmds[+c.dataset.copy][1]); });
+
+  // estimator
+  var eRuns = $('eRuns'), eMin = $('eMin'), eMode = $('eMode'), ePlan = $('ePlan');
+  function money(x) { return x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(x < 1 ? 4 : 2); }
+  function est() {
+    var r = Number(eRuns.value), mi = Number(eMin.value), bad = [];
+    if (!(r >= 0) || eRuns.value === '') bad.push('runs per day'); if (!(mi >= 0) || eMin.value === '') bad.push('minutes per run');
+    eRuns.classList.toggle('bad', bad.indexOf('runs per day') >= 0); eMin.classList.toggle('bad', bad.indexOf('minutes per run') >= 0);
+    $('eErr').textContent = bad.length ? 'Enter a number of zero or more for ' + bad.join(' and ') + '.' : '';
+    if (bad.length) return;
+    var e = estimateCost(r, mi, eMode.value, ePlan.value), h = estimateCost(r, mi, 'headless', ePlan.value), f = estimateCost(r, mi, 'headful', ePlan.value);
+    $('kHours').textContent = Math.round(e.hours).toLocaleString('en-US');
+    $('kRun').textContent = money(e.perRun);
+    $('kTotal').textContent = money(e.total);
+    var max = Math.max(h.usage, f.usage, 0.0001);
+    $('bHl').style.width = (h.usage / max * 100) + '%'; $('bHf').style.width = (f.usage / max * 100) + '%';
+    $('aHl').textContent = money(h.usage); $('aHf').textContent = money(f.usage);
+    var plan = KERNEL_PLANS[ePlan.value];
+    $('eNote').innerHTML = 'Bars show raw usage per month at Kernel\'s per second rates (headless $0.06/hr, headful $0.48/hr). The bill adds the ' + plan.name + ' fee of $' + plan.fee + ' and subtracts $' + plan.credits + ' of included credits. Standby time is not billed. Spread evenly over a day this is about ' + (e.avgConcurrent < 10 ? e.avgConcurrent.toFixed(1) : Math.round(e.avgConcurrent)) + ' browsers at once' + (ePlan.value === 'startup' ? '; Start-Up begins at 150 concurrent.' : '.');
+  }
+  [eRuns, eMin, eMode, ePlan].forEach(function (el) { el.addEventListener('input', est); el.addEventListener('change', est); });
+
+  loadSample('pwts');
+  setView(view);
+  est();
+})();
+</script>
+</body>
+</html>
